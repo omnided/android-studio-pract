@@ -103,6 +103,10 @@ class BleManager(private val context: Context) {
     private val _heartRate = MutableStateFlow<Int?>(null)
     val heartRate: StateFlow<Int?> = _heartRate.asStateFlow()
 
+    // Практичне завдання 4.8: рівень заряду, %, з характеристики Battery Level (0x2A19)
+    private val _batteryLevel = MutableStateFlow<Int?>(null)
+    val batteryLevel: StateFlow<Int?> = _batteryLevel.asStateFlow()
+
     private var gatt: BluetoothGatt? = null
 
     fun connect(address: String) {
@@ -119,6 +123,7 @@ class BleManager(private val context: Context) {
         _connectionState.value = BleConnectionState.DISCONNECTED
         _services.value = emptyList()
         _heartRate.value = null
+        _batteryLevel.value = null
     }
 
     private val gattCallback = object : BluetoothGattCallback() {
@@ -139,7 +144,44 @@ class BleManager(private val context: Context) {
         override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
             _services.value = gatt.services.map { serviceName(it.uuid) }
 
-            // Крок 3: якщо це пульсометр — підписуємося на сповіщення Heart Rate Measurement
+            // GATT виконує лише одну операцію за раз: спочатку читаємо заряд батареї,
+            // а підписку на пульс вмикаємо вже після відповіді (у onCharacteristicRead)
+            val battery = gatt.getService(BATTERY_SERVICE)?.getCharacteristic(BATTERY_LEVEL)
+            if (battery == null || !gatt.readCharacteristic(battery)) {
+                enableHeartRateNotifications(gatt)
+            }
+        }
+
+        // Android 13+ : прочитане значення приходить параметром
+        override fun onCharacteristicRead(
+            gatt: BluetoothGatt,
+            characteristic: BluetoothGattCharacteristic,
+            value: ByteArray,
+            status: Int
+        ) {
+            if (characteristic.uuid == BATTERY_LEVEL && status == BluetoothGatt.GATT_SUCCESS) {
+                _batteryLevel.value = parseBatteryLevel(value)
+            }
+            enableHeartRateNotifications(gatt)
+        }
+
+        // Android 12 і старіші
+        @Deprecated("Deprecated in Java")
+        override fun onCharacteristicRead(
+            gatt: BluetoothGatt,
+            characteristic: BluetoothGattCharacteristic,
+            status: Int
+        ) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
+            if (characteristic.uuid == BATTERY_LEVEL && status == BluetoothGatt.GATT_SUCCESS) {
+                @Suppress("DEPRECATION")
+                _batteryLevel.value = parseBatteryLevel(characteristic.value)
+            }
+            enableHeartRateNotifications(gatt)
+        }
+
+        /** Крок 3: якщо це пульсометр — підписуємося на сповіщення Heart Rate Measurement. */
+        private fun enableHeartRateNotifications(gatt: BluetoothGatt) {
             val characteristic = gatt.getService(HEART_RATE_SERVICE)
                 ?.getCharacteristic(HEART_RATE_MEASUREMENT) ?: return
             gatt.setCharacteristicNotification(characteristic, true)
@@ -186,6 +228,14 @@ class BleManager(private val context: Context) {
         val HEART_RATE_SERVICE: UUID = UUID.fromString("0000180d-0000-1000-8000-00805f9b34fb")
         val HEART_RATE_MEASUREMENT: UUID = UUID.fromString("00002a37-0000-1000-8000-00805f9b34fb")
         val CLIENT_CONFIG_DESCRIPTOR: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
+        val BATTERY_SERVICE: UUID = UUID.fromString("0000180f-0000-1000-8000-00805f9b34fb")
+        val BATTERY_LEVEL: UUID = UUID.fromString("00002a19-0000-1000-8000-00805f9b34fb")
+
+        /** Battery Level — один байт UINT8 зі значенням 0–100 %; інші значення вважаємо помилкою. */
+        fun parseBatteryLevel(bytes: ByteArray?): Int? {
+            val level = bytes?.firstOrNull()?.toInt()?.and(0xFF) ?: return null
+            return level.takeIf { it in 0..100 }
+        }
 
         /**
          * Розбір пакета Heart Rate Measurement:

@@ -33,7 +33,8 @@ data class BleUiState(
     val scan: ScanState = ScanState(),
     val connection: BleConnectionState = BleConnectionState.DISCONNECTED,
     val services: List<String> = emptyList(),
-    val heartRate: Int? = null
+    val heartRate: Int? = null,
+    val batteryLevel: Int? = null
 )
 
 class BleViewModel(
@@ -45,9 +46,9 @@ class BleViewModel(
     private var scanJob: Job? = null
 
     val uiState: StateFlow<BleUiState> = combine(
-        scanState, bleManager.connectionState, bleManager.services, bleManager.heartRate
-    ) { scan, connection, services, heartRate ->
-        BleUiState(scan, connection, services, heartRate)
+        scanState, bleManager.connectionState, bleManager.services, bleManager.heartRate, bleManager.batteryLevel
+    ) { scan, connection, services, heartRate, battery ->
+        BleUiState(scan, connection, services, heartRate, battery)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BleUiState())
 
     val isSupported get() = bleManager.isSupported

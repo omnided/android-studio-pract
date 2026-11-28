@@ -21,6 +21,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.BluetoothConnected
 import androidx.compose.material.icons.filled.BluetoothDisabled
+import androidx.compose.material.icons.filled.Battery0Bar
+import androidx.compose.material.icons.filled.Battery3Bar
+import androidx.compose.material.icons.filled.Battery5Bar
+import androidx.compose.material.icons.filled.BatteryFull
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -173,6 +177,7 @@ private fun ConnectionCard(
     onDisconnect: () -> Unit,
     onSave: () -> Unit
 ) {
+    val battery = state.batteryLevel
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         ListItem(
             leadingContent = {
@@ -183,7 +188,16 @@ private fun ConnectionCard(
                 )
             },
             headlineContent = { Text(state.connection.title) },
-            supportingContent = { Text(state.scan.connectedAddress ?: "Оберіть пристрій зі списку") }
+            supportingContent = { Text(state.scan.connectedAddress ?: "Оберіть пристрій зі списку") },
+            // Практичне завдання 4.8: заряд батареї пристрою (сервіс 0x180F, характеристика 0x2A19)
+            trailingContent = if (battery != null) {
+                {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(batteryIcon(battery), contentDescription = "Заряд батареї")
+                        Text("$battery%", style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+            } else null
         )
         if (state.connection != BleConnectionState.DISCONNECTED) {
             Column(
@@ -210,6 +224,14 @@ private fun ConnectionCard(
             }
         }
     }
+}
+
+/** Іконка батареї залежно від рівня заряду. */
+private fun batteryIcon(level: Int) = when {
+    level >= 90 -> Icons.Filled.BatteryFull
+    level >= 50 -> Icons.Filled.Battery5Bar
+    level >= 20 -> Icons.Filled.Battery3Bar
+    else -> Icons.Filled.Battery0Bar
 }
 
 @Composable

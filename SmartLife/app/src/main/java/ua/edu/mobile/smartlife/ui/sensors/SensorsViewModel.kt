@@ -3,11 +3,18 @@ package ua.edu.mobile.smartlife.ui.sensors
 import android.hardware.Sensor
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import ua.edu.mobile.smartlife.data.model.HealthRecord
+import ua.edu.mobile.smartlife.data.model.RecordType
+import ua.edu.mobile.smartlife.data.repository.RecordRepository
 import ua.edu.mobile.smartlife.sensors.SensorInfo
 import ua.edu.mobile.smartlife.sensors.SensorReader
 import kotlin.math.abs
@@ -26,7 +33,8 @@ data class MotionState(
 )
 
 class SensorsViewModel(
-    private val sensorReader: SensorReader
+    private val sensorReader: SensorReader,
+    private val recordRepository: RecordRepository
 ) : ViewModel() {
 
     val accelerometerInfo: SensorInfo? = sensorReader.info(Sensor.TYPE_ACCELEROMETER)
@@ -53,6 +61,63 @@ class SensorsViewModel(
         .map<FloatArray, Boolean?> { it[0] < (proximityInfo?.maxRange ?: 5f) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(1_000), null)
 
+    // ----- Практичне завдання 4.8: крокомір -----
+
+    val stepCounterInfo: SensorInfo? = sensorReader.info(Sensor.TYPE_STEP_COUNTER)
+
+    /** Кроки поточної сесії (від запуску або від останнього збереження); null — сенсор ще мовчить. */
+    private val _steps = MutableStateFlow<Int?>(null)
+    val steps: StateFlow<Int?> = _steps.asStateFlow()
+
+    private val _stepMessage = MutableStateFlow<String?>(null)
+    val stepMessage: StateFlow<String?> = _stepMessage.asStateFlow()
+
+    private var stepJob: Job? = null
+    private var baseline: Float? = null   // показ лічильника на початку сесії
+    private var lastTotal: Float? = null  // останній показ лічильника
+
+    /** Починає слухати TYPE_STEP_COUNTER; викликається лише після отримання дозволу ACTIVITY_RECOGNITION. */
+    fun startStepCounting() {
+        if (stepJob?.isActive == true) return
+        stepJob = viewModelScope.launch {
+            sensorReader.readings(Sensor.TYPE_STEP_COUNTER).collect { values ->
+                // Сенсор повертає ЗАГАЛЬНУ кількість кроків від перезавантаження телефона
+                val total = values[0]
+                val start = baseline ?: total.also { baseline = it }
+                lastTotal = total
+                _steps.value = stepsSince(start, total)
+            }
+        }
+    }
+
+    /** Відписуємося від сенсора, коли екран зникає, — інакше він працюватиме даремно. */
+    fun stopStepCounting() {
+        stepJob?.cancel()
+    }
+
+    /** Почати рахувати з нуля. */
+    fun resetSteps() {
+        baseline = lastTotal
+        if (lastTotal != null) _steps.value = 0
+        _stepMessage.value = null
+    }
+
+    /** Зберігає кроки сесії в журнал і починає нову сесію. */
+    fun saveSteps() {
+        val count = _steps.value ?: return
+        if (count <= 0) {
+            _stepMessage.value = "Ще немає кроків для збереження"
+            return
+        }
+        viewModelScope.launch {
+            recordRepository.addRecord(
+                HealthRecord(type = RecordType.STEPS, value = count.toDouble(), note = "Крокомір")
+            )
+            resetSteps()
+            _stepMessage.value = "$count кроків збережено в журнал"
+        }
+    }
+
     companion object {
         private const val GRAVITY = 9.81f
         private const val SHAKE_THRESHOLD = 6f // на скільки м/с² прискорення має перевищити g
@@ -73,5 +138,12 @@ class SensorsViewModel(
                 shakes = previous.shakes + if (isShake) 1 else 0
             )
         }
+
+        /**
+         * Кроки від початку сесії. Лічильник обнуляється при перезавантаженні телефона:
+         * тоді поточний показ менший за початковий, і всі кроки після перезавантаження — нові.
+         */
+        fun stepsSince(baseline: Float, total: Float): Int =
+            if (total >= baseline) (total - baseline).toInt() else total.toInt()
     }
 }

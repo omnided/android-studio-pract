@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FitScreen
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Route
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -37,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -55,10 +57,12 @@ import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.Polyline
 import ua.edu.mobile.smartlife.R
 import ua.edu.mobile.smartlife.data.model.HealthRecord
 import ua.edu.mobile.smartlife.ui.AppViewModelProvider
 import ua.edu.mobile.smartlife.ui.components.formatDate
+import ua.edu.mobile.smartlife.ui.components.formatDistance
 import ua.edu.mobile.smartlife.ui.components.formattedValue
 import ua.edu.mobile.smartlife.ui.components.rememberPermissionsState
 import java.io.File
@@ -73,6 +77,8 @@ fun MapScreen(
     val records by viewModel.recordsWithLocation.collectAsStateWithLifecycle()
     val myLocation by viewModel.myLocation.collectAsStateWithLifecycle()
     val selectedPoint by viewModel.selectedPoint.collectAsStateWithLifecycle()
+    val route by viewModel.route.collectAsStateWithLifecycle()
+    val routeColor = MaterialTheme.colorScheme.primary.toArgb()
     val permissions = rememberPermissionsState(
         listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
         requireAll = false
@@ -136,6 +142,8 @@ fun MapScreen(
                 update = { map ->
                     map.showOverlays(
                         records = records,
+                        route = route,
+                        routeColor = routeColor,
                         myLocation = myLocation,
                         selectedPoint = selectedPoint,
                         onMapTap = viewModel::selectPoint
@@ -153,6 +161,21 @@ fun MapScreen(
                     .background(Color.White.copy(alpha = 0.7f))
                     .padding(horizontal = 4.dp)
             )
+
+            // Практичне завдання 4.8: загальна довжина маршруту між записами
+            if (route.points.size >= 2) {
+                Card(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = 12.dp, bottom = 28.dp)
+                ) {
+                    ListItem(
+                        leadingContent = { Icon(Icons.Filled.Route, contentDescription = null) },
+                        headlineContent = { Text("Маршрут: ${formatDistance(route.lengthMeters)}") },
+                        supportingContent = { Text("${route.points.size} точок у хронологічному порядку") }
+                    )
+                }
+            }
 
             selectedPoint?.let { point ->
                 SelectedPointCard(
@@ -254,6 +277,8 @@ private fun configureOsmdroid(context: Context) {
 /** Перемальовує всі шари карти: обробник дотиків, маркери записів, "я тут", обрану точку. */
 private fun MapView.showOverlays(
     records: List<HealthRecord>,
+    route: RecordRoute,
+    routeColor: Int,
     myLocation: MapPoint?,
     selectedPoint: MapPoint?,
     onMapTap: (MapPoint) -> Unit
@@ -267,6 +292,16 @@ private fun MapView.showOverlays(
 
         override fun longPressHelper(p: GeoPoint): Boolean = false
     }))
+
+    // Лінія маршруту додається ДО маркерів, щоб маркери малювалися поверх неї
+    if (route.points.size >= 2) {
+        overlays.add(Polyline(this).apply {
+            setPoints(route.points.map { GeoPoint(it.latitude, it.longitude) })
+            outlinePaint.color = routeColor
+            outlinePaint.strokeWidth = 8f
+            title = "Маршрут: ${formatDistance(route.lengthMeters)}"
+        })
+    }
 
     records.forEach { record ->
         overlays.add(Marker(this).apply {

@@ -22,6 +22,11 @@
 
     <!-- Камера: дозвіл на зйомку. required="false" — камера не обов'язкова для встановлення -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Практичне завдання 4.8: крокомір (TYPE_STEP_COUNTER), runtime-дозвіл з Android 10 -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-feature
+        android:name="android.hardware.sensor.stepcounter"
+        android:required="false" />
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />

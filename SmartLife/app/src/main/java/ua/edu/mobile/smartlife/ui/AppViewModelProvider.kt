@@ -38,7 +38,8 @@ object AppViewModelProvider {
         initializer {
             RecordDetailsViewModel(
                 savedStateHandle = createSavedStateHandle(),
-                recordRepository = smartLifeApplication().container.recordRepository
+                recordRepository = smartLifeApplication().container.recordRepository,
+                photoStorage = smartLifeApplication().container.recordPhotoStorage
             )
         }
         initializer {
@@ -50,10 +51,16 @@ object AppViewModelProvider {
             MapViewModel(container.recordRepository, container.locationClient)
         }
         initializer {
-            LocationViewModel(smartLifeApplication().container.locationClient)
+            LocationViewModel(
+                smartLifeApplication().container.locationClient,
+                smartLifeApplication().container.recordRepository
+            )
         }
         initializer {
-            SensorsViewModel(smartLifeApplication().container.sensorReader)
+            SensorsViewModel(
+                smartLifeApplication().container.sensorReader,
+                smartLifeApplication().container.recordRepository
+            )
         }
         initializer {
             SettingsViewModel(smartLifeApplication().container.settingsRepository)

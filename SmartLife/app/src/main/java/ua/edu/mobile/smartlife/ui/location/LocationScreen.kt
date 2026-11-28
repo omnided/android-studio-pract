@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material3.Button
@@ -37,6 +38,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import ua.edu.mobile.smartlife.location.LocationData
 import ua.edu.mobile.smartlife.ui.AppViewModelProvider
 import ua.edu.mobile.smartlife.ui.components.PermissionCard
+import ua.edu.mobile.smartlife.ui.components.formatDistance
 import ua.edu.mobile.smartlife.ui.components.formatDate
 import ua.edu.mobile.smartlife.ui.components.rememberPermissionsState
 
@@ -47,6 +49,7 @@ fun LocationScreen(
     viewModel: LocationViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val firstPoint by viewModel.firstPointDistance.collectAsStateWithLifecycle()
     // Запитуємо обидва дозволи; користувач може надати лише "приблизне" місцезнаходження
     val permissions = rememberPermissionsState(
         listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
@@ -85,6 +88,7 @@ fun LocationScreen(
             }
 
             LocationCard(location = uiState.location)
+            FirstPointCard(firstPoint = firstPoint)
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Button(onClick = viewModel::requestCurrentLocation, enabled = !uiState.isLoading) {
@@ -123,6 +127,37 @@ private fun LocationCard(location: LocationData?) {
             location.altitude?.let { Coordinate("Висота", "%.0f м".format(it)) }
             location.speedMps?.let { Coordinate("Швидкість", "%.1f км/год".format(it * 3.6)) }
             Coordinate("Час визначення", formatDate(location.time))
+        }
+    }
+}
+
+/** Практичне завдання 4.8: відстань від точки першого вимірювання до поточної позиції. */
+@Composable
+private fun FirstPointCard(firstPoint: FirstPointDistance?) {
+    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Flag, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Text("Від першого вимірювання", style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(start = 8.dp))
+            }
+            if (firstPoint == null) {
+                Text("У журналі ще немає записів з координатами. Додайте запис з увімкненою геолокацією.")
+                return@Column
+            }
+            val record = firstPoint.firstRecord
+            Coordinate("Перший запис", "${record.type.title}, ${formatDate(record.timestamp)}")
+            Coordinate("Координати", "%.5f, %.5f".format(record.latitude, record.longitude))
+            if (firstPoint.distanceMeters == null) {
+                Text("Натисніть «Де я?», щоб порахувати відстань")
+            } else {
+                Text(
+                    formatDistance(firstPoint.distanceMeters.toDouble()),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
         }
     }
 }
