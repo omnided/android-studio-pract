@@ -6,10 +6,14 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import ua.edu.mobile.smartlife.SmartLifeApplication
+import ua.edu.mobile.smartlife.ui.ble.BleViewModel
 import ua.edu.mobile.smartlife.ui.home.HomeViewModel
+import ua.edu.mobile.smartlife.ui.location.LocationViewModel
+import ua.edu.mobile.smartlife.ui.map.MapViewModel
 import ua.edu.mobile.smartlife.ui.profile.ProfileViewModel
 import ua.edu.mobile.smartlife.ui.records.RecordDetailsViewModel
 import ua.edu.mobile.smartlife.ui.records.RecordsViewModel
+import ua.edu.mobile.smartlife.ui.sensors.SensorsViewModel
 import ua.edu.mobile.smartlife.ui.settings.SettingsViewModel
 
 /**
@@ -23,11 +27,13 @@ object AppViewModelProvider {
             HomeViewModel(
                 container.recordRepository,
                 container.settingsRepository,
-                container.weatherRepository
+                container.weatherRepository,
+                container.locationClient
             )
         }
         initializer {
-            RecordsViewModel(smartLifeApplication().container.recordRepository)
+            val container = smartLifeApplication().container
+            RecordsViewModel(container.recordRepository, container.locationClient)
         }
         initializer {
             RecordDetailsViewModel(
@@ -36,10 +42,25 @@ object AppViewModelProvider {
             )
         }
         initializer {
+            val container = smartLifeApplication().container
+            BleViewModel(container.bleManager, container.recordRepository)
+        }
+        initializer {
+            val container = smartLifeApplication().container
+            MapViewModel(container.recordRepository, container.locationClient)
+        }
+        initializer {
+            LocationViewModel(smartLifeApplication().container.locationClient)
+        }
+        initializer {
+            SensorsViewModel(smartLifeApplication().container.sensorReader)
+        }
+        initializer {
             SettingsViewModel(smartLifeApplication().container.settingsRepository)
         }
         initializer {
-            ProfileViewModel(smartLifeApplication().container.settingsRepository)
+            val container = smartLifeApplication().container
+            ProfileViewModel(container.settingsRepository, container.profilePhotoStorage)
         }
     }
 }
