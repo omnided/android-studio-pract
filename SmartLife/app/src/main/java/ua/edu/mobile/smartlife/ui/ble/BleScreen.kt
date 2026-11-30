@@ -40,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -135,7 +136,8 @@ fun BleScreen(
                         ConnectionCard(
                             state = uiState,
                             onDisconnect = viewModel::disconnect,
-                            onSave = viewModel::saveHeartRate
+                            onSave = viewModel::saveHeartRate,
+                            onRefreshBattery = viewModel::refreshBattery
                         )
                     }
                     item {
@@ -175,7 +177,8 @@ fun BleScreen(
 private fun ConnectionCard(
     state: BleUiState,
     onDisconnect: () -> Unit,
-    onSave: () -> Unit
+    onSave: () -> Unit,
+    onRefreshBattery: () -> Unit
 ) {
     val battery = state.batteryLevel
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
@@ -215,6 +218,11 @@ private fun ConnectionCard(
                         )
                     }
                     FilledTonalButton(onClick = onSave) { Text("Зберегти в журнал") }
+                }
+                // Заряд не прочитано — пояснюємо чому і даємо повторити (наприклад, після сполучення)
+                state.batteryStatus?.let { status ->
+                    Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = onRefreshBattery) { Text("Оновити заряд") }
                 }
                 if (state.services.isNotEmpty()) {
                     Text("Сервіси GATT:", style = MaterialTheme.typography.labelLarge)

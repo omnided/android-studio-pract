@@ -34,7 +34,8 @@ data class BleUiState(
     val connection: BleConnectionState = BleConnectionState.DISCONNECTED,
     val services: List<String> = emptyList(),
     val heartRate: Int? = null,
-    val batteryLevel: Int? = null
+    val batteryLevel: Int? = null,
+    val batteryStatus: String? = null
 )
 
 class BleViewModel(
@@ -46,9 +47,11 @@ class BleViewModel(
     private var scanJob: Job? = null
 
     val uiState: StateFlow<BleUiState> = combine(
-        scanState, bleManager.connectionState, bleManager.services, bleManager.heartRate, bleManager.batteryLevel
-    ) { scan, connection, services, heartRate, battery ->
-        BleUiState(scan, connection, services, heartRate, battery)
+        scanState, bleManager.connectionState, bleManager.services, bleManager.heartRate,
+        // combine приймає до 5 типізованих потоків, тому заряд і його статус об'єднуємо в пару
+        combine(bleManager.batteryLevel, bleManager.batteryStatus, ::Pair)
+    ) { scan, connection, services, heartRate, (battery, batteryStatus) ->
+        BleUiState(scan, connection, services, heartRate, battery, batteryStatus)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BleUiState())
 
     val isSupported get() = bleManager.isSupported
@@ -95,6 +98,8 @@ class BleViewModel(
         scanState.update { it.copy(connectedAddress = device.address) }
         bleManager.connect(device.address)
     }
+
+    fun refreshBattery() = bleManager.readBatteryLevel()
 
     fun disconnect() {
         bleManager.disconnect()

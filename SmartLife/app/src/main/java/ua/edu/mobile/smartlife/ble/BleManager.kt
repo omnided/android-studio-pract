@@ -107,6 +107,21 @@ class BleManager(private val context: Context) {
     private val _batteryLevel = MutableStateFlow<Int?>(null)
     val batteryLevel: StateFlow<Int?> = _batteryLevel.asStateFlow()
 
+    /** Пояснення, чому заряд не прочитано (null — усе гаразд або ще не читали). */
+    private val _batteryStatus = MutableStateFlow<String?>(null)
+    val batteryStatus: StateFlow<String?> = _batteryStatus.asStateFlow()
+
+    /** Повторне читання заряду (кнопка «Оновити заряд», наприклад після сполучення). */
+    fun readBatteryLevel() {
+        val g = gatt ?: return
+        val battery = g.getService(BATTERY_SERVICE)?.getCharacteristic(BATTERY_LEVEL)
+        _batteryStatus.value = when {
+            battery == null -> "Пристрій не має сервісу Battery (0x180F)"
+            !g.readCharacteristic(battery) -> "Пристрій зайнятий, спробуйте ще раз за секунду"
+            else -> null
+        }
+    }
+
     private var gatt: BluetoothGatt? = null
 
     fun connect(address: String) {
@@ -124,6 +139,7 @@ class BleManager(private val context: Context) {
         _services.value = emptyList()
         _heartRate.value = null
         _batteryLevel.value = null
+        _batteryStatus.value = null
     }
 
     private val gattCallback = object : BluetoothGattCallback() {
@@ -159,9 +175,7 @@ class BleManager(private val context: Context) {
             value: ByteArray,
             status: Int
         ) {
-            if (characteristic.uuid == BATTERY_LEVEL && status == BluetoothGatt.GATT_SUCCESS) {
-                _batteryLevel.value = parseBatteryLevel(value)
-            }
+            if (characteristic.uuid == BATTERY_LEVEL) onBatteryRead(gatt, value, status)
             enableHeartRateNotifications(gatt)
         }
 
@@ -173,11 +187,31 @@ class BleManager(private val context: Context) {
             status: Int
         ) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
-            if (characteristic.uuid == BATTERY_LEVEL && status == BluetoothGatt.GATT_SUCCESS) {
-                @Suppress("DEPRECATION")
-                _batteryLevel.value = parseBatteryLevel(characteristic.value)
-            }
+            @Suppress("DEPRECATION")
+            if (characteristic.uuid == BATTERY_LEVEL) onBatteryRead(gatt, characteristic.value, status)
             enableHeartRateNotifications(gatt)
+        }
+
+        /**
+         * Результат читання заряду. Частина пристроїв (зокрема iPhone та iPad) віддає Battery Level
+         * лише по зашифрованому з'єднанню, тобто після сполучення (bonding). Тоді запускаємо
+         * сполучення і просимо користувача повторити читання.
+         */
+        private fun onBatteryRead(gatt: BluetoothGatt, value: ByteArray?, status: Int) {
+            when (status) {
+                BluetoothGatt.GATT_SUCCESS -> {
+                    _batteryLevel.value = parseBatteryLevel(value)
+                    _batteryStatus.value =
+                        if (_batteryLevel.value == null) "Пристрій повернув некоректне значення заряду" else null
+                }
+                BluetoothGatt.GATT_INSUFFICIENT_AUTHENTICATION,
+                BluetoothGatt.GATT_INSUFFICIENT_ENCRYPTION -> {
+                    if (gatt.device.bondState == BluetoothDevice.BOND_NONE) gatt.device.createBond()
+                    _batteryStatus.value = "Пристрій віддає заряд лише після сполучення. " +
+                        "Підтвердіть запит на сполучення на обох пристроях і натисніть «Оновити заряд»."
+                }
+                else -> _batteryStatus.value = "Не вдалося прочитати заряд (код помилки GATT $status)"
+            }
         }
 
         /** Крок 3: якщо це пульсометр — підписуємося на сповіщення Heart Rate Measurement. */
