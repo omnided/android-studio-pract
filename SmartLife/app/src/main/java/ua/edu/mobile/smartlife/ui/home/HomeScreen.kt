@@ -175,7 +175,7 @@ fun HomeContent(
             title = { Text("Про застосунок") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Smart Life, версія 0.7", style = MaterialTheme.typography.titleMedium)
+                    Text("Smart Life, версія 0.12", style = MaterialTheme.typography.titleMedium)
                     Text("Навчальний застосунок курсу «Мобільна розробка» для персонального моніторингу здоров'я: вода, пульс, сон, вага, настрій.")
                     Text(
                         "Kotlin · Jetpack Compose · MVVM",

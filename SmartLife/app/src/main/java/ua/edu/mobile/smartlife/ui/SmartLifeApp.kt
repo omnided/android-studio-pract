@@ -20,17 +20,27 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import ua.edu.mobile.smartlife.ui.auth.LoginScreen
+import ua.edu.mobile.smartlife.ui.ble.BleScreen
+import ua.edu.mobile.smartlife.ui.device.DeviceHubScreen
 import ua.edu.mobile.smartlife.ui.home.HomeScreen
+import ua.edu.mobile.smartlife.ui.location.LocationScreen
+import ua.edu.mobile.smartlife.ui.map.MapScreen
+import ua.edu.mobile.smartlife.ui.navigation.BleRoute
+import ua.edu.mobile.smartlife.ui.navigation.DeviceRoute
 import ua.edu.mobile.smartlife.ui.navigation.HomeRoute
+import ua.edu.mobile.smartlife.ui.navigation.LocationRoute
 import ua.edu.mobile.smartlife.ui.navigation.LoginRoute
+import ua.edu.mobile.smartlife.ui.navigation.MapRoute
 import ua.edu.mobile.smartlife.ui.navigation.ProfileRoute
 import ua.edu.mobile.smartlife.ui.navigation.RecordDetailsRoute
 import ua.edu.mobile.smartlife.ui.navigation.RecordsRoute
+import ua.edu.mobile.smartlife.ui.navigation.SensorsRoute
 import ua.edu.mobile.smartlife.ui.navigation.SettingsRoute
 import ua.edu.mobile.smartlife.ui.navigation.topLevelDestinations
 import ua.edu.mobile.smartlife.ui.profile.ProfileScreen
 import ua.edu.mobile.smartlife.ui.records.RecordDetailsScreen
 import ua.edu.mobile.smartlife.ui.records.RecordsScreen
+import ua.edu.mobile.smartlife.ui.sensors.SensorsScreen
 import ua.edu.mobile.smartlife.ui.settings.SettingsScreen
 
 /** Кореневий composable: нижня панель + граф навігації між екранами. */
@@ -101,6 +111,25 @@ fun SmartLifeApp() {
                     onOpenSettings = { navController.navigate(SettingsRoute) },
                     onLogout = { navController.logout() }
                 )
+            }
+            composable<MapRoute> {
+                MapScreen()
+            }
+            composable<DeviceRoute> {
+                DeviceHubScreen(
+                    onOpenBluetooth = { navController.navigate(BleRoute) },
+                    onOpenLocation = { navController.navigate(LocationRoute) },
+                    onOpenSensors = { navController.navigate(SensorsRoute) }
+                )
+            }
+            composable<BleRoute> {
+                BleScreen(onBack = { navController.popBackStack() })
+            }
+            composable<LocationRoute> {
+                LocationScreen(onBack = { navController.popBackStack() })
+            }
+            composable<SensorsRoute> {
+                SensorsScreen(onBack = { navController.popBackStack() })
             }
             composable<SettingsRoute> {
                 SettingsScreen(onBack = { navController.popBackStack() })
