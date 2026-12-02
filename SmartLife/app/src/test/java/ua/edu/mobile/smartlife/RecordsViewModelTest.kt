@@ -12,9 +12,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import ua.edu.mobile.smartlife.data.FakeData
 import ua.edu.mobile.smartlife.data.model.RecordType
 import ua.edu.mobile.smartlife.data.repository.InMemoryRecordRepository
+import ua.edu.mobile.smartlife.location.LastLocationProvider
+import ua.edu.mobile.smartlife.notifications.HighPulseNotifier
 import ua.edu.mobile.smartlife.ui.records.RecordsViewModel
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -30,21 +31,21 @@ class RecordsViewModelTest {
 
     @Test
     fun selectType_filtersRecords_andNullShowsAll() = runTest(dispatcher) {
-        val viewModel = RecordsViewModel(InMemoryRecordRepository(FakeData.records))
+        val viewModel = RecordsViewModel(InMemoryRecordRepository(TestData.records), LastLocationProvider { null }, HighPulseNotifier { })
         backgroundScope.launch { viewModel.records.collect {} } // підписка для WhileSubscribed
 
         viewModel.selectType(RecordType.WATER)
         assertEquals(RecordType.WATER, viewModel.selectedType.value)
-        assertEquals(FakeData.records.count { it.type == RecordType.WATER }, viewModel.records.value.size)
+        assertEquals(TestData.records.count { it.type == RecordType.WATER }, viewModel.records.value.size)
         assertTrue(viewModel.records.value.all { it.type == RecordType.WATER })
 
         viewModel.selectType(null)
-        assertEquals(FakeData.records.size, viewModel.records.value.size)
+        assertEquals(TestData.records.size, viewModel.records.value.size)
     }
 
     @Test
     fun query_searchesByNote_andCombinesWithType() = runTest(dispatcher) {
-        val viewModel = RecordsViewModel(InMemoryRecordRepository(FakeData.records))
+        val viewModel = RecordsViewModel(InMemoryRecordRepository(TestData.records), LastLocationProvider { null }, HighPulseNotifier { })
         backgroundScope.launch { viewModel.records.collect {} }
 
         // «день» є лише в нотатці запису настрою «Гарний день»
@@ -58,6 +59,6 @@ class RecordsViewModelTest {
         // очистили пошук — лишився тільки фільтр за типом
         viewModel.onQueryChange("")
         assertTrue(viewModel.records.value.all { it.type == RecordType.WATER })
-        assertEquals(FakeData.records.count { it.type == RecordType.WATER }, viewModel.records.value.size)
+        assertEquals(TestData.records.count { it.type == RecordType.WATER }, viewModel.records.value.size)
     }
 }

@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import ua.edu.mobile.smartlife.BuildConfig
 import ua.edu.mobile.smartlife.data.model.RecordType
 import ua.edu.mobile.smartlife.ui.AppViewModelProvider
 import ua.edu.mobile.smartlife.ui.components.RecordCard
@@ -175,8 +176,10 @@ fun HomeContent(
             title = { Text("Про застосунок") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Smart Life, версія 0.7", style = MaterialTheme.typography.titleMedium)
+                    Text("Smart Life, версія ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium)
                     Text("Навчальний застосунок курсу «Мобільна розробка» для персонального моніторингу здоров'я: вода, пульс, сон, вага, настрій.")
+                    // Сам ключ НЕ показуємо — лише факт його наявності
+                    Text("Демо API-ключ: ${if (BuildConfig.DEMO_API_KEY.isNotEmpty()) "налаштовано" else "не задано"}")
                     Text(
                         "Kotlin · Jetpack Compose · MVVM",
                         style = MaterialTheme.typography.bodySmall,

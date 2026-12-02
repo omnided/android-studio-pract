@@ -13,7 +13,8 @@ fun RecordEntity.toModel() = HealthRecord(
     note = note,
     timestamp = timestamp,
     latitude = latitude,
-    longitude = longitude
+    longitude = longitude,
+    photoPath = photoPath
 )
 
 fun HealthRecord.toEntity() = RecordEntity(
@@ -23,5 +24,6 @@ fun HealthRecord.toEntity() = RecordEntity(
     note = note,
     timestamp = timestamp,
     latitude = latitude,
-    longitude = longitude
+    longitude = longitude,
+    photoPath = photoPath
 )
