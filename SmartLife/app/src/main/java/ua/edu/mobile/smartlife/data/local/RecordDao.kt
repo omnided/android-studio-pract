@@ -23,6 +23,8 @@ interface RecordDao {
 
     // Практичне завдання 3.6: пошук за нотаткою; || — конкатенація рядків у SQLite,
     // тому запит перетворюється на LIKE '%текст%' (входження в будь-якому місці)
+    // Після шифрування нотаток (завдання 5.7) у стовпці note лежить шифротекст, тож LIKE по ньому
+    // нічого не знайде: RoomRecordRepository шукає по розшифрованих нотатках у застосунку
     @Query("SELECT * FROM records WHERE note LIKE '%' || :query || '%' ORDER BY created_at DESC")
     fun searchByNote(query: String): Flow<List<RecordEntity>>
 

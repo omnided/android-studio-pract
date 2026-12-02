@@ -9,6 +9,12 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
+/** Шифрування рядків; інтерфейс дозволяє підставити заглушку в unit-тестах (там немає Keystore). */
+interface TextCipher {
+    fun encrypt(plainText: String): String
+    fun decrypt(encoded: String): String?
+}
+
 /**
  * Шифрування рядків (токенів) ключем з Android Keystore.
  *
@@ -16,7 +22,7 @@ import javax.crypto.spec.GCMParameterSpec
  * прочитати або скопіювати навіть застосунку — можна лише попросити систему
  * зашифрувати/розшифрувати дані. Алгоритм — AES-256 у режимі GCM.
  */
-class TokenCipher(private val keyAlias: String = "smart_life_token_key") {
+class TokenCipher(private val keyAlias: String = "smart_life_token_key") : TextCipher {
 
     private val keyStore: KeyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
 
@@ -37,7 +43,7 @@ class TokenCipher(private val keyAlias: String = "smart_life_token_key") {
     }
 
     /** Повертає Base64(IV + зашифровані дані). IV — випадковий для кожного шифрування. */
-    fun encrypt(plainText: String): String {
+    override fun encrypt(plainText: String): String {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
         val encrypted = cipher.doFinal(plainText.toByteArray(Charsets.UTF_8))
@@ -45,7 +51,7 @@ class TokenCipher(private val keyAlias: String = "smart_life_token_key") {
     }
 
     /** null — якщо дані пошкоджені або ключ змінився (наприклад, після перевстановлення). */
-    fun decrypt(encoded: String): String? = try {
+    override fun decrypt(encoded: String): String? = try {
         val bytes = Base64.getDecoder().decode(encoded)
         val iv = bytes.copyOfRange(0, IV_SIZE)
         val encrypted = bytes.copyOfRange(IV_SIZE, bytes.size)

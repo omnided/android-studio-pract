@@ -48,6 +48,12 @@ class SettingsViewModel(
 
     fun runReminderNow() = reminderScheduler.runOnceNow()
 
+    /** Практичне завдання 5.7: стан щоденного підсумку о 21:00 і запуск для перевірки. */
+    val dailySummaryStatus: StateFlow<ReminderStatus?> = reminderScheduler.observeDailySummaryStatus()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun runDailySummaryNow() = reminderScheduler.runDailySummaryNow()
+
     fun sendTestNotification() {
         notificationHelper.showWaterReminder("Тестове нагадування: час випити склянку води 💧")
     }

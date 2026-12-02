@@ -3,6 +3,7 @@ package ua.edu.mobile.smartlife.ui.auth
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +31,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -66,6 +68,7 @@ fun LoginScreen(
         uiState = uiState,
         onUsernameChange = viewModel::onUsernameChange,
         onPasswordChange = viewModel::onPasswordChange,
+        onRememberMeChange = viewModel::onRememberMeChange,
         onLoginClick = { viewModel.login(onSuccess = onLoggedIn) },
         onRegisterClick = onRegisterClick
     )
@@ -77,6 +80,7 @@ fun LoginContent(
     uiState: LoginUiState,
     onUsernameChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
+    onRememberMeChange: (Boolean) -> Unit = {},
     onLoginClick: () -> Unit,
     onRegisterClick: () -> Unit
 ) {
@@ -145,6 +149,30 @@ fun LoginContent(
                     .fillMaxWidth()
                     .testTag("password")
             )
+
+            // Практичне завдання 5.7: вимкнено — сесія очищається при закритті застосунку
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Запам'ятати мене", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        if (uiState.rememberMe) "Залишатися в системі після закриття застосунку"
+                        else "Вийти автоматично після закриття застосунку",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = uiState.rememberMe,
+                    onCheckedChange = onRememberMeChange,
+                    enabled = !uiState.isLoading,
+                    modifier = Modifier.testTag("rememberMe")
+                )
+            }
 
             uiState.error?.let {
                 Text(

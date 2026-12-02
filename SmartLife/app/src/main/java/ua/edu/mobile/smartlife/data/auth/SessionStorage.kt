@@ -8,6 +8,8 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import ua.edu.mobile.smartlife.data.security.TokenCipher
 
@@ -27,6 +29,10 @@ private val Context.sessionStore: DataStore<Preferences> by preferencesDataStore
 /**
  * Збереження сесії між запусками застосунку.
  * Токени зберігаються ЗАШИФРОВАНИМИ ключем з Android Keystore (розділ 16).
+ *
+ * Практичне завдання 5.7, «Запам'ятати мене»: якщо прапорець вимкнено, сесія взагалі не
+ * записується на диск, а живе лише в пам'яті процесу. Закрили застосунок (процес завершено) —
+ * сесії більше немає, і під час наступного запуску відкриється екран входу.
  */
 class SessionStorage(
     private val context: Context,
@@ -42,8 +48,11 @@ class SessionStorage(
         val REFRESH_TOKEN = stringPreferencesKey("refresh_token_encrypted")
     }
 
-    /** null — користувач не увійшов. */
-    val session: Flow<Session?> = context.sessionStore.data.map { prefs ->
+    /** Сесія без «Запам'ятати мене»: існує, лише поки працює процес застосунку. */
+    private val memorySession = MutableStateFlow<Session?>(null)
+
+    /** Сесія з диска, якщо користувач обрав «Запам'ятати мене». */
+    private val storedSession: Flow<Session?> = context.sessionStore.data.map { prefs ->
         // Не вдалося розшифрувати (ключ втрачено, дані пошкоджено) — вважаємо, що входу немає
         val access = prefs[Keys.ACCESS_TOKEN]?.let(cipher::decrypt) ?: return@map null
         Session(
@@ -56,7 +65,20 @@ class SessionStorage(
         )
     }
 
-    suspend fun save(session: Session) {
+    /** null — користувач не увійшов. Сесія в пам'яті має пріоритет над збереженою. */
+    val session: Flow<Session?> = combine(memorySession, storedSession) { memory, stored -> memory ?: stored }
+
+    /**
+     * Зберігає сесію після входу. rememberMe = true — на диск (переживе перезапуск),
+     * false — лише в пам'ять, а збережену раніше сесію видаляємо з диска.
+     */
+    suspend fun save(session: Session, rememberMe: Boolean = true) {
+        if (!rememberMe) {
+            context.sessionStore.edit { it.clear() }
+            memorySession.value = session
+            return
+        }
+        memorySession.value = null
         context.sessionStore.edit {
             it[Keys.USER_ID] = session.userId
             it[Keys.USERNAME] = session.username
@@ -68,6 +90,11 @@ class SessionStorage(
     }
 
     suspend fun updateTokens(accessToken: String, refreshToken: String) {
+        // Сесія без «Запам'ятати мене» оновлюється лише в пам'яті
+        memorySession.value?.let { current ->
+            memorySession.value = current.copy(accessToken = accessToken, refreshToken = refreshToken)
+            return
+        }
         context.sessionStore.edit {
             it[Keys.ACCESS_TOKEN] = cipher.encrypt(accessToken)
             it[Keys.REFRESH_TOKEN] = cipher.encrypt(refreshToken)
@@ -75,6 +102,7 @@ class SessionStorage(
     }
 
     suspend fun clear() {
+        memorySession.value = null
         context.sessionStore.edit { it.clear() }
     }
 }

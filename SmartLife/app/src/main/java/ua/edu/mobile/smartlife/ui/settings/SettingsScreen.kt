@@ -64,6 +64,7 @@ fun SettingsScreen(
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val reminderStatus by viewModel.reminderStatus.collectAsStateWithLifecycle()
+    val dailySummaryStatus by viewModel.dailySummaryStatus.collectAsStateWithLifecycle()
     SettingsContent(
         settings = settings,
         reminderStatus = reminderStatus,
@@ -73,7 +74,9 @@ fun SettingsScreen(
         onSaveName = viewModel::setUserName,
         onThemeChange = viewModel::setThemeMode,
         onWaterGoalChange = viewModel::setWaterGoal,
-        onTestNotification = viewModel::sendTestNotification
+        onTestNotification = viewModel::sendTestNotification,
+        dailySummaryStatus = dailySummaryStatus,
+        onRunDailySummaryNow = viewModel::runDailySummaryNow
     )
 }
 
@@ -88,7 +91,9 @@ fun SettingsContent(
     onSaveName: (String) -> Unit,
     onThemeChange: (ThemeMode) -> Unit,
     onWaterGoalChange: (Double) -> Unit,
-    onTestNotification: () -> Unit
+    onTestNotification: () -> Unit,
+    dailySummaryStatus: ReminderStatus? = null,
+    onRunDailySummaryNow: () -> Unit = {}
 ) {
     Scaffold(
         topBar = {
@@ -190,9 +195,25 @@ fun SettingsContent(
                     onChange = onRemindersChange,
                     onRunNow = onRunReminderNow
                 )
+                DailySummarySettings(status = dailySummaryStatus, onRunNow = onRunDailySummaryNow)
             }
         }
     }
+}
+
+/** Практичне завдання 5.7: щоденний підсумок о 21:00 (WorkManager, setInitialDelay). */
+@Composable
+private fun DailySummarySettings(status: ReminderStatus?, onRunNow: () -> Unit) {
+    Text("Підсумок дня о 21:00", style = MaterialTheme.typography.titleSmall)
+    Text(
+        "Щовечора показує, скільки випито води, останній пульс і тривалість сну",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    status?.nextRunAt?.let {
+        Text("Наступний підсумок: ${formatDate(it)}", style = MaterialTheme.typography.bodyMedium)
+    }
+    OutlinedButton(onClick = onRunNow) { Text("Показати підсумок зараз") }
 }
 
 /** Керування періодичними нагадуваннями (WorkManager). */

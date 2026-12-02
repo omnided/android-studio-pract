@@ -19,7 +19,8 @@ data class LoginUiState(
     val usernameError: String? = null,
     val passwordError: String? = null,
     val isLoading: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val rememberMe: Boolean = true   // практичне завдання 5.7
 )
 
 class LoginViewModel(
@@ -36,6 +37,8 @@ class LoginViewModel(
     fun onPasswordChange(value: String) =
         _uiState.update { it.copy(password = value, passwordError = null, error = null) }
 
+    fun onRememberMeChange(value: Boolean) = _uiState.update { it.copy(rememberMe = value) }
+
     fun login(onSuccess: () -> Unit) {
         val state = _uiState.value
         // 1. Перевірка на клієнті: не надсилаємо на сервер явно некоректні дані
@@ -48,7 +51,7 @@ class LoginViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             try {
-                val session = authRepository.login(state.username, state.password)
+                val session = authRepository.login(state.username, state.password, state.rememberMe)
                 // Ім'я з сервера використовуємо як ім'я в застосунку
                 settingsRepository.setUserName(session.fullName.substringBefore(' '))
                 _uiState.update { it.copy(isLoading = false, password = "") }

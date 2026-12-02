@@ -62,6 +62,14 @@ class NotificationHelper(private val context: Context) : HighPulseNotifier {
             context, REQUEST_DRINK, drinkIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        // Практичне завдання 5.7: друга дія — сховати і нагадати ще раз через 10 хвилин.
+        // Інший requestCode, інакше система вважатиме обидва PendingIntent однаковими
+        val snoozeIntent = Intent(context, WaterActionReceiver::class.java)
+            .setAction(WaterActionReceiver.ACTION_SNOOZE)
+        val snoozePendingIntent = PendingIntent.getBroadcast(
+            context, REQUEST_SNOOZE, snoozeIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
         val notification = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
             .setSmallIcon(R.drawable.ic_notification)
@@ -70,8 +78,22 @@ class NotificationHelper(private val context: Context) : HighPulseNotifier {
             .setContentIntent(openAppIntent())     // натискання на сповіщення відкриває застосунок
             .setAutoCancel(true)                   // і прибирає сповіщення
             .addAction(R.drawable.ic_notification, "Випив склянку", drinkPendingIntent)
+            .addAction(R.drawable.ic_notification, "Нагадати пізніше", snoozePendingIntent)
             .build()
         notify(ID_WATER_REMINDER, notification)
+    }
+
+    /** Практичне завдання 5.7: щоденний підсумок (вода, пульс, сон) о 21:00. */
+    fun showDailySummary(text: String) {
+        val notification = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("Підсумок дня")
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text)) // текст у кілька рядків
+            .setContentIntent(openAppIntent())
+            .setAutoCancel(true)
+            .build()
+        notify(ID_DAILY_SUMMARY, notification)
     }
 
     /** Попередження з високим пріоритетом (показується як спливаюче). */
@@ -119,8 +141,10 @@ class NotificationHelper(private val context: Context) : HighPulseNotifier {
         const val CHANNEL_ALERTS = "health_alerts"
         const val ID_WATER_REMINDER = 1001
         const val ID_PULSE_ALERT = 1002
+        const val ID_DAILY_SUMMARY = 1003
         private const val REQUEST_OPEN_APP = 1
         private const val REQUEST_DRINK = 2
+        private const val REQUEST_SNOOZE = 3
         const val HIGH_PULSE_THRESHOLD = 100
     }
 }

@@ -35,10 +35,16 @@ class AppContainer(private val context: Context) {
             .build()
     }
 
-    // by lazy — об'єкт створюється при першому зверненні і далі перевикористовується
-    val recordRepository: RecordRepository by lazy {
-        RoomRecordRepository(database.recordDao())
+    // Нотатки шифруємо окремим ключем Keystore, не тим, що токени (практичне завдання 5.7)
+    private val roomRecordRepository: RoomRecordRepository by lazy {
+        RoomRecordRepository(database.recordDao(), TokenCipher(keyAlias = "smart_life_notes_key"))
     }
+
+    // by lazy — об'єкт створюється при першому зверненні і далі перевикористовується
+    val recordRepository: RecordRepository by lazy { roomRecordRepository }
+
+    /** Шифрує нотатки, збережені до появи шифрування (викликається під час запуску). */
+    suspend fun encryptPlainNotes() = roomRecordRepository.encryptPlainNotes()
 
     val settingsRepository: SettingsRepository by lazy {
         SettingsRepository(context)

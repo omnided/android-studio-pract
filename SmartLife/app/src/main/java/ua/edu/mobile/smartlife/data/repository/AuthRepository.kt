@@ -23,8 +23,11 @@ class AuthRepository(
 
     val isLoggedIn: Flow<Boolean> = session.map { it != null }
 
-    /** Вхід: надсилаємо логін і пароль, у відповідь отримуємо токени і зберігаємо сесію. */
-    suspend fun login(username: String, password: String): Session {
+    /**
+     * Вхід: надсилаємо логін і пароль, у відповідь отримуємо токени і зберігаємо сесію.
+     * rememberMe = false — сесія лише до закриття застосунку (практичне завдання 5.7).
+     */
+    suspend fun login(username: String, password: String, rememberMe: Boolean = true): Session {
         val response = try {
             api.login(LoginRequest(username.trim(), password))
         } catch (e: HttpException) {
@@ -40,7 +43,7 @@ class AuthRepository(
             accessToken = response.accessToken,
             refreshToken = response.refreshToken
         )
-        sessionStorage.save(session)
+        sessionStorage.save(session, rememberMe)
         return session
     }
 
