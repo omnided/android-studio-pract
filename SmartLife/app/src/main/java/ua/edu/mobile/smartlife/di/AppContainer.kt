@@ -2,19 +2,26 @@ package ua.edu.mobile.smartlife.di
 
 import android.content.Context
 import androidx.room.Room
+import ua.edu.mobile.smartlife.BuildConfig
 import ua.edu.mobile.smartlife.ble.BleManager
+import ua.edu.mobile.smartlife.data.auth.SessionStorage
 import ua.edu.mobile.smartlife.data.local.AppDatabase
 import ua.edu.mobile.smartlife.data.profile.ProfilePhotoStorage
 import ua.edu.mobile.smartlife.data.profile.RecordPhotoStorage
+import ua.edu.mobile.smartlife.data.remote.AuthApi
 import ua.edu.mobile.smartlife.data.remote.NetworkModule
 import ua.edu.mobile.smartlife.data.remote.WeatherApi
+import ua.edu.mobile.smartlife.data.repository.AuthRepository
 import ua.edu.mobile.smartlife.data.repository.NetworkWeatherRepository
 import ua.edu.mobile.smartlife.data.repository.RecordRepository
 import ua.edu.mobile.smartlife.data.repository.RoomRecordRepository
 import ua.edu.mobile.smartlife.data.repository.WeatherRepository
+import ua.edu.mobile.smartlife.data.security.TokenCipher
 import ua.edu.mobile.smartlife.data.settings.SettingsRepository
 import ua.edu.mobile.smartlife.location.LocationClient
+import ua.edu.mobile.smartlife.notifications.NotificationHelper
 import ua.edu.mobile.smartlife.sensors.SensorReader
+import ua.edu.mobile.smartlife.work.ReminderScheduler
 
 /**
  * Контейнер залежностей (ручний Dependency Injection):
@@ -38,7 +45,7 @@ class AppContainer(private val context: Context) {
     }
 
     val weatherRepository: WeatherRepository by lazy {
-        val api = NetworkModule.createRetrofit(WEATHER_BASE_URL).create(WeatherApi::class.java)
+        val api = NetworkModule.createRetrofit(BuildConfig.WEATHER_BASE_URL).create(WeatherApi::class.java)
         NetworkWeatherRepository(api)
     }
 
@@ -62,7 +69,16 @@ class AppContainer(private val context: Context) {
         SensorReader(context)
     }
 
-    private companion object {
-        const val WEATHER_BASE_URL = "https://api.open-meteo.com/"
+    val notificationHelper: NotificationHelper by lazy {
+        NotificationHelper(context)
+    }
+
+    val reminderScheduler: ReminderScheduler by lazy {
+        ReminderScheduler(context)
+    }
+
+    val authRepository: AuthRepository by lazy {
+        val api = NetworkModule.createRetrofit(BuildConfig.AUTH_BASE_URL).create(AuthApi::class.java)
+        AuthRepository(api, SessionStorage(context, TokenCipher()))
     }
 }
