@@ -15,6 +15,7 @@ import org.junit.Test
 import ua.edu.mobile.smartlife.data.FakeData
 import ua.edu.mobile.smartlife.data.model.RecordType
 import ua.edu.mobile.smartlife.data.repository.InMemoryRecordRepository
+import ua.edu.mobile.smartlife.location.LastLocationProvider
 import ua.edu.mobile.smartlife.ui.records.RecordsViewModel
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -30,7 +31,7 @@ class RecordsViewModelTest {
 
     @Test
     fun selectType_filtersRecords_andNullShowsAll() = runTest(dispatcher) {
-        val viewModel = RecordsViewModel(InMemoryRecordRepository(FakeData.records))
+        val viewModel = RecordsViewModel(InMemoryRecordRepository(FakeData.records), LastLocationProvider { null })
         backgroundScope.launch { viewModel.records.collect {} } // підписка для WhileSubscribed
 
         viewModel.selectType(RecordType.WATER)
@@ -44,7 +45,7 @@ class RecordsViewModelTest {
 
     @Test
     fun query_searchesByNote_andCombinesWithType() = runTest(dispatcher) {
-        val viewModel = RecordsViewModel(InMemoryRecordRepository(FakeData.records))
+        val viewModel = RecordsViewModel(InMemoryRecordRepository(FakeData.records), LastLocationProvider { null })
         backgroundScope.launch { viewModel.records.collect {} }
 
         // «день» є лише в нотатці запису настрою «Гарний день»
