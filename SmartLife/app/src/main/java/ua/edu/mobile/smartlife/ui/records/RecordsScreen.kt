@@ -70,10 +70,10 @@ fun RecordsScreen(
 @Composable
 fun RecordsContent(
     records: List<HealthRecord>,
-    selectedType: RecordType?,
-    onSelectType: (RecordType?) -> Unit,
-    query: String,
-    onQueryChange: (String) -> Unit,
+    selectedType: RecordType? = null,
+    onSelectType: (RecordType?) -> Unit = {},
+    query: String = "",
+    onQueryChange: (String) -> Unit = {},
     onAddRecord: (RecordType, Double, String) -> Unit,
     onRecordClick: (Long) -> Unit
 ) {

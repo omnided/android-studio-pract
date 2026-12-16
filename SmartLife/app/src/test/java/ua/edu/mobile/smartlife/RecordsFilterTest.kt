@@ -14,12 +14,24 @@ import org.junit.Before
 import org.junit.Test
 import ua.edu.mobile.smartlife.data.model.RecordType
 import ua.edu.mobile.smartlife.data.repository.InMemoryRecordRepository
-import ua.edu.mobile.smartlife.location.LastLocationProvider
-import ua.edu.mobile.smartlife.notifications.HighPulseNotifier
+import ua.edu.mobile.smartlife.location.LocationData
+import ua.edu.mobile.smartlife.location.LocationSource
+import ua.edu.mobile.smartlife.notifications.HealthAlerts
 import ua.edu.mobile.smartlife.ui.records.RecordsViewModel
 
+/** Без GPS: записи зберігаються без координат. */
+private object NoLocation : LocationSource {
+    override suspend fun getLastLocation(): LocationData? = null
+}
+
+/** Без сповіщень: попередження про пульс у цих тестах не перевіряються. */
+private object NoAlerts : HealthAlerts {
+    override fun showHighPulseAlert(bpm: Int) = Unit
+}
+
+/** Фільтр за типом (завдання 2.6) і пошук за нотаткою (завдання 3.6) у RecordsViewModel. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class RecordsViewModelTest {
+class RecordsFilterTest {
 
     private val dispatcher = UnconfinedTestDispatcher()
 
@@ -31,7 +43,7 @@ class RecordsViewModelTest {
 
     @Test
     fun selectType_filtersRecords_andNullShowsAll() = runTest(dispatcher) {
-        val viewModel = RecordsViewModel(InMemoryRecordRepository(TestData.records), LastLocationProvider { null }, HighPulseNotifier { })
+        val viewModel = RecordsViewModel(InMemoryRecordRepository(TestData.records), NoLocation, NoAlerts)
         backgroundScope.launch { viewModel.records.collect {} } // підписка для WhileSubscribed
 
         viewModel.selectType(RecordType.WATER)
@@ -45,7 +57,7 @@ class RecordsViewModelTest {
 
     @Test
     fun query_searchesByNote_andCombinesWithType() = runTest(dispatcher) {
-        val viewModel = RecordsViewModel(InMemoryRecordRepository(TestData.records), LastLocationProvider { null }, HighPulseNotifier { })
+        val viewModel = RecordsViewModel(InMemoryRecordRepository(TestData.records), NoLocation, NoAlerts)
         backgroundScope.launch { viewModel.records.collect {} }
 
         // «день» є лише в нотатці запису настрою «Гарний день»

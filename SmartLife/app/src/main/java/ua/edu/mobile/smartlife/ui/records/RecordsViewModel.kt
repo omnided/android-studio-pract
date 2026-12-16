@@ -15,15 +15,15 @@ import kotlinx.coroutines.launch
 import ua.edu.mobile.smartlife.data.model.HealthRecord
 import ua.edu.mobile.smartlife.data.model.RecordType
 import ua.edu.mobile.smartlife.data.repository.RecordRepository
-import ua.edu.mobile.smartlife.location.LastLocationProvider
-import ua.edu.mobile.smartlife.notifications.HighPulseNotifier
+import ua.edu.mobile.smartlife.location.LocationSource
+import ua.edu.mobile.smartlife.notifications.HealthAlerts
 import ua.edu.mobile.smartlife.notifications.NotificationHelper
 
 /** ViewModel екрана «Журнал»: отримує дані з репозиторію, а не зберігає їх сама. */
 class RecordsViewModel(
     private val recordRepository: RecordRepository,
-    private val locationClient: LastLocationProvider,
-    private val notificationHelper: HighPulseNotifier
+    private val locationSource: LocationSource,
+    private val healthAlerts: HealthAlerts
 ) : ViewModel() {
 
     // Обраний фільтр: null — показуємо всі записи. Змінювати його може лише ViewModel
@@ -63,7 +63,7 @@ class RecordsViewModel(
     fun addRecord(type: RecordType, value: Double, note: String) {
         viewModelScope.launch {
             // Прив'язуємо запис до місця (якщо користувач дозволив геолокацію)
-            val location = runCatching { locationClient.getLastLocation() }.getOrNull()
+            val location = runCatching { locationSource.getLastLocation() }.getOrNull()
             recordRepository.addRecord(
                 HealthRecord(
                     type = type,
@@ -75,7 +75,7 @@ class RecordsViewModel(
             )
             // Високий пульс — показуємо попередження
             if (type == RecordType.PULSE && value >= NotificationHelper.HIGH_PULSE_THRESHOLD) {
-                notificationHelper.showHighPulseAlert(value.toInt())
+                healthAlerts.showHighPulseAlert(value.toInt())
             }
         }
     }
