@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import ua.edu.mobile.smartlife.data.model.HealthRecord
 import ua.edu.mobile.smartlife.data.model.RecordType
-import ua.edu.mobile.smartlife.data.profile.RecordPhotoStorage
+import ua.edu.mobile.smartlife.data.profile.RecordPhotos
 import ua.edu.mobile.smartlife.data.repository.RecordRepository
 
 data class RecordDetailsUiState(
@@ -25,7 +25,7 @@ data class RecordDetailsUiState(
 class RecordDetailsViewModel(
     savedStateHandle: SavedStateHandle,
     private val recordRepository: RecordRepository,
-    private val photoStorage: RecordPhotoStorage
+    private val photoStorage: RecordPhotos
 ) : ViewModel() {
 
     // Аргумент навігації RecordDetailsRoute(recordId) автоматично потрапляє в SavedStateHandle
