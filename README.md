@@ -539,9 +539,9 @@ cd SmartLife
 | | |
 |---|---|
 | Unit-тести `RegisterValidationTest` пройдено | ![RegisterValidationTest](SmartLife/screenshots/26-register-validation-tests.png) |
-| UI-тести `SettingsContentTest` пройдено на емуляторі/телефоні | ![SettingsContentTest](SmartLife/screenshots/27-settings-ui-tests.png) |
-| Усі unit-тести проєкту (`testDebugUnitTest`) | ![Усі unit-тести](SmartLife/screenshots/28-all-unit-tests.png) |
-| Усі UI-тести проєкту (`connectedDebugAndroidTest`) | ![Усі UI-тести](SmartLife/screenshots/29-all-ui-tests.png) |
+| UI-тести `SettingsContentTest` пройдено на телефоні Samsung SM-A165F (Android 16) | ![SettingsContentTest](SmartLife/screenshots/27-settings-ui-tests.png) |
+| Усі 64 unit-тести проєкту | ![Усі unit-тести](SmartLife/screenshots/28-all-unit-tests.png) |
+| Усі 13 UI-тестів проєкту на телефоні (`LoginContentTest`, `RecordsContentTest`, `SettingsContentTest`) | ![Усі UI-тести](SmartLife/screenshots/29-all-ui-tests.png) |
 
 ## Відповіді на контрольні питання (розділ 6.6)
 
