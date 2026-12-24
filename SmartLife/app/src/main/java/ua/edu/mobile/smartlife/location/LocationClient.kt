@@ -37,8 +37,8 @@ private fun Location.toLocationData() = LocationData(
     time = time
 )
 
-/** Джерело останніх відомих координат: інтерфейс дозволяє підставити заглушку в unit-тестах. */
-fun interface LastLocationProvider {
+/** Джерело координат. Інтерфейс дозволяє підмінити реальний GPS фейком у тестах (розділ 17). */
+interface LocationSource {
     suspend fun getLastLocation(): LocationData?
 }
 
@@ -47,7 +47,7 @@ fun interface LastLocationProvider {
  * "Fused" = "злитий": сервіс сам комбінує GPS, Wi-Fi та мобільну мережу.
  */
 @SuppressLint("MissingPermission") // перед викликом методів перевіряємо hasPermission()
-class LocationClient(private val context: Context) : LastLocationProvider {
+class LocationClient(private val context: Context) : LocationSource {
 
     private val fusedClient = LocationServices.getFusedLocationProviderClient(context)
 
@@ -66,10 +66,9 @@ class LocationClient(private val context: Context) : LastLocationProvider {
     /** Свіже місцезнаходження: сервіс увімкне GPS і дочекається нового значення. */
     suspend fun getCurrentLocation(): LocationData? {
         if (!hasPermission()) return null
-        val tokenSource = CancellationTokenSource()
         return fusedClient
-            .getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, tokenSource.token)
-            .await(tokenSource)
+            .getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, CancellationTokenSource().token)
+            .await() // await() перетворює Task з Play services на suspend-виклик
             ?.toLocationData()
     }
 
