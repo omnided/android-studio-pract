@@ -1,15 +1,15 @@
-package ua.edu.mobile.smartlife.data
+package ua.edu.mobile.smartlife
 
 import ua.edu.mobile.smartlife.data.model.HealthRecord
 import ua.edu.mobile.smartlife.data.model.RecordType
 
-/** Тимчасові демонстраційні дані для прототипу інтерфейсу (розділ 3). */
-object FakeData {
+/**
+ * Тестові записи для unit-тестів. У застосунку з Stage 16 FakeData більше немає
+ * (дані беруться з Room), тому той самий набір записів живе тут, лише в тестах.
+ */
+object TestData {
     private const val HOUR = 60 * 60 * 1000L
     private val now = System.currentTimeMillis()
-
-    val userName = "Олена"
-    val userEmail = "olena@example.com"
 
     val records = listOf(
         HealthRecord(1, RecordType.WATER, 0.5, "Після пробіжки", now - 1 * HOUR),
